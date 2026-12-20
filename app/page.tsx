@@ -1,20 +1,9 @@
 "use client";
 import { useState } from "react";
+import { GameKey, GameScores, Player, GameInfo, Game } from "../types/types.ts";
+import { debounce } from "../util/utils.ts";
 
 export default function Home() {
-  type GameKey = string;
-
-  type Game = {
-    score: any,
-    points: number
-  }
-
-  type Player = {
-    id: string,
-    name: string,
-    games: Record<GameKey, Game>
-  };
-
   const [players, setPlayers] = useState<Player[]>([
     {
       id: "p1",
@@ -188,12 +177,26 @@ export default function Home() {
     },
 
   ]);
-  const games: string[] = ["Game 1", "Game 2", "Game 3", "Game 4"];
+
+  const games: Game[] = [
+    { game: { title: "Game 1", factor: "time" } },
+    { game: { title: "Game 2", factor: "amount" } },
+    { game: { title: "Game 3", factor: "amount" } },
+    { game: { title: "Game 4", factor: "amount" } },
+    { game: { title: "Game 5", factor: "amount" } },
+    { game: { title: "Game 6", factor: "amount" } },
+    { game: { title: "Game 7", factor: "amount" } },   
+  ];
 
   function getTime(time: string) {
+    if (!time) return;
     const convertedTime = time.split(":").map((segment) => parseInt(segment, 10));
+    console.log("convertedTime: ", convertedTime);
+    if (convertedTime.length === 1) return convertedTime;
     convertedTime[0] *= 60;
-    return convertedTime.reduce((total, cur) => total += cur, 0);
+    const finalTime = convertedTime.reduce((total, cur) => total += cur, 0);
+    console.log("finalTime: ", finalTime, " type: ", typeof(finalTime));
+    return finalTime;
   }
 
   function updatePlayerScore(playerId: string, gameKey: GameKey, newScore: number | string) {
@@ -230,22 +233,22 @@ export default function Home() {
   return (
     <main>
       <h1>Christmas Games</h1>
-      <table>
+      <table className="border border-amber-600">
         <thead>
           <tr>
             <th>Spiel / Spieler*innen</th>
             {players.map((player) => (
-              <th key={player.id} className="border border-amber-600">{player.name}</th>
+              <th key={players.indexOf(player)} className="border border-amber-600">{player.name}</th>
             ))}
           </tr>
         </thead>
         <thead>
           {games.map((game) => (
-            <tr key={game}>
-              <th>{game}</th>
+            <tr key={games.indexOf(game)}>
+              <th className="border border-amber-400">{game.game.title}</th>
               {players.map((player) => (
               <td key={player.id}>
-                <input key={player.id} type="text" onChange={(e) => updatePlayerScore(player.id, "game1", getTime(e.target.value))} />
+                <input key={player.name} type="text" className="border border-amber-400" onChange={(e) => debounce(updatePlayerScore(player.id, "game1", getTime(e.target.value))) } />
               </td>
             ))}
             </tr>
@@ -256,7 +259,7 @@ export default function Home() {
       <div>
         <h2>Leaderboard</h2>
         {players.map(player => (
-          <div key={player.id}>{player.games.game1.score}</div>
+          <div key={players.indexOf(player) + 1}>{player.games.game1.score}</div>
         ))}
       </div>
     </main>
