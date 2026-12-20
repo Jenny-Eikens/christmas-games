@@ -1,7 +1,9 @@
 "use client";
-import { useState } from "react";
-import { GameKey, GameScores, Player, GameInfo, Game } from "../types/types.ts";
-import { debounce } from "../util/utils.ts";
+import { useState, useMemo, useEffect, use } from "react";
+import { GameKey, GameScores, Player, GameInfo, Game } from "../types/types";
+import { spring, Transition } from "motion/react"
+import * as motion from "motion/react-client"
+import debounce from "../util/utils";
 
 export default function Home() {
   const [players, setPlayers] = useState<Player[]>([
@@ -178,89 +180,140 @@ export default function Home() {
 
   ]);
 
-  const games: Game[] = [
-    { game: { title: "Game 1", factor: "time" } },
-    { game: { title: "Game 2", factor: "amount" } },
-    { game: { title: "Game 3", factor: "amount" } },
-    { game: { title: "Game 4", factor: "amount" } },
-    { game: { title: "Game 5", factor: "amount" } },
-    { game: { title: "Game 6", factor: "amount" } },
-    { game: { title: "Game 7", factor: "amount" } },   
+  const games: GameInfo[] = [
+    { key: "game1", title: "Game 1", factor: "time" },
+    { key: "game2", title: "Game 2", factor: "amount" },
+    { key: "game3", title: "Game 3", factor: "amount" },
+    { key: "game4", title: "Game 4", factor: "amount" },
+    { key: "game5", title: "Game 5", factor: "amount" },
+    { key: "game6", title: "Game 6", factor: "amount" },
+    { key: "game7", title: "Game 7", factor: "amount" },
   ];
 
-  function getTime(time: string) {
+  function getTime(time: string): any {
     if (!time) return;
+    // console.log("getTime called");
     const convertedTime = time.split(":").map((segment) => parseInt(segment, 10));
-    console.log("convertedTime: ", convertedTime);
-    if (convertedTime.length === 1) return convertedTime;
+    if (convertedTime.length === 1) return Number(convertedTime);
     convertedTime[0] *= 60;
     const finalTime = convertedTime.reduce((total, cur) => total += cur, 0);
-    console.log("finalTime: ", finalTime, " type: ", typeof(finalTime));
+    // console.log("finalTime: ", finalTime, " type: ", typeof(finalTime));
     return finalTime;
   }
 
-  function updatePlayerScore(playerId: string, gameKey: GameKey, newScore: number | string) {
-    setPlayers(prevPlayers => prevPlayers.map(player => (
-      player.id === playerId ? {
+  function isRowComplete(players: Player[], gameKey: GameKey): boolean {
+    return (players.every((player) => player.games[gameKey].score))
+  };
+
+  function findFastestTime(players: Player[], game: GameKey) {
+    const sortedPlayers = [...players].sort((a: Player, b: Player) => (
+      b.games[game].score - a.games[game].score
+    ));
+    return sortedPlayers;
+  };
+
+  function findHighestScore(players: Player[], game: GameKey) {
+    const sortedPlayers = [...players].sort((a: Player, b: Player) => (
+      a.games[game].score - b.games[game].score
+    ))
+    return sortedPlayers;
+  }
+
+  function distributePoints(players: Player[], gameKey: GameKey) {
+    const sortedPlayers = (games.find((game) => game.key === gameKey)?.factor === "time") ? findFastestTime(players, gameKey) : findHighestScore(players, gameKey);
+
+    return players.map((player) => {
+      const rank = sortedPlayers.findIndex((sortedPlayer) => sortedPlayer.id === player.id);
+      return {
         ...player,
         games: {
           ...player.games,
           [gameKey]: {
             ...player.games[gameKey],
-            score: newScore
+            points: rank + 1
           }
         }
-      } : player
-    ))
-    )
+      }
+    })
+  };
+
+  function updatePlayerScore(playerId: string, gameKey: GameKey, newScore: number) {
+    setTimeout(() => {
+      setPlayers(prevPlayers => {
+        const updatedPlayers = prevPlayers.map(player => (
+          player.id === playerId ? {
+            ...player,
+            games: {
+              ...player.games,
+              [gameKey]: {
+                ...player.games[gameKey],
+                score: newScore
+              }
+            }
+          } : player
+        ))
+
+        if (!isRowComplete(updatedPlayers, gameKey)) {
+          return updatedPlayers;
+        }
+
+        return distributePoints(updatedPlayers, gameKey);
+      }
+      )
+    }, 3000)
   }
 
-  //! TODO: Überarbeiten
-  function findFastestTime(game: GameKey) {
-    for (const player of players) {
-      if (player.games[game].score == null) return;
+  function sumPoints(player: Player): number {
+    const playerGames = player.games;
+    let totalPoints = 0;
+    for (const game in playerGames) {
+      totalPoints += playerGames[game].points;
     }
-    const sortedPlayers = [...players].sort((a: Player, b: Player) => (
-      a.games[game].score - b.games[game].score
-    ))
-    for (let i = 0; i < players.length; i++) {
-      sortedPlayers[i].games[game].points = i + 1;
-    }
-    console.log(sortedPlayers);
-    setPlayers(sortedPlayers);
-  }
+    return totalPoints;
+  };
 
   return (
-    <main>
-      <h1>Christmas Games</h1>
-      <table className="border border-amber-600">
-        <thead>
-          <tr>
-            <th>Spiel / Spieler*innen</th>
-            {players.map((player) => (
-              <th key={players.indexOf(player)} className="border border-amber-600">{player.name}</th>
-            ))}
-          </tr>
-        </thead>
-        <thead>
-          {games.map((game) => (
-            <tr key={games.indexOf(game)}>
-              <th className="border border-amber-400">{game.game.title}</th>
+    <main className="special-elite-regular space-y-6 min-h-screen py-10 border-2 border-black">
+      <div className="border-2 border-red-600 flex flex-col justify-center space-y-3 items-center mx-auto">
+        <h1 className="text-4xl border border-blue-500">Weihnachts-Olympiade</h1>
+        <table className="max-w-[70vw] border-collapse text-(--barn-red) bg-(--ivory)">
+          <thead>
+            <tr>
+              <th>Spieler*innen / Spiel</th>
               {players.map((player) => (
-              <td key={player.id}>
-                <input key={player.name} type="text" className="border border-amber-400" onChange={(e) => debounce(updatePlayerScore(player.id, "game1", getTime(e.target.value))) } />
-              </td>
-            ))}
+                <th key={player.id}>{player.name}</th>
+              ))}
             </tr>
-          ))}
-        </thead>
-      </table>
+          </thead>
+          <thead>
+            {games.map((game) => (
+              <tr key={game.key}>
+                <th>{game.title}</th>
+                {players.map((player) => (
+                  <td key={player.id}>
+                    <input key={player.name} type="text" className="outline-none" onChange={(e) => {
+                      updatePlayerScore(player.id, game.key, getTime(e.target.value));
+                    }} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </thead>
+        </table>
+      </div>
 
-      <div>
-        <h2>Leaderboard</h2>
-        {players.map(player => (
-          <div key={players.indexOf(player) + 1}>{player.games.game1.score}</div>
-        ))}
+      <div className="border-2 border-green-500 flex flex-col items-center space-y-6">
+        <h2 className="text-3xl border border-purple-600">Leaderboard</h2>
+        <ul className="tracking-wider text-lg">
+          {[...players].sort((a: Player, b: Player) => sumPoints(b) - sumPoints(a)).map(player => (
+            <motion.li
+              key={player.id}
+              layout
+              transition={{ type: "spring", stiffness: 350, damping: 25 }}
+            >
+              {player.name}: {sumPoints(player)} Punkte</motion.li>
+          ))}
+        </ul>
       </div>
     </main>
   );

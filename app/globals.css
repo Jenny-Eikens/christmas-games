@@ -1,18 +1,41 @@
+@import url("https://fonts.googleapis.com/css2?family=Special+Elite&display=swap");
 @import "tailwindcss";
 
 :root {
-  /* --background: #ffffff;
-  --foreground: #171717; */
+  --barn-red: #7C1C1C;
+  --evergreen: #062B16;
+  --ivory: #F4EDE0;
+}
+
+.special-elite-regular {
+  font-family: "Special Elite", system-ui;
+  font-weight: 400;
+  font-style: normal;
 }
 
 body {
-  font-family: Helvetica, sans-serif;
+  /* font-family: Helvetica, sans-serif; */
+  background-color: var(--evergreen);
+  color: var(--ivory);
 }
 
-th, td {
-  width: 10rem;
-  height: 3rem;
+th, td, input {
+  width: 8rem;
   text-align: center;
+  height: 3rem;
+}
+
+table, th, td {
+  border: 1px solid var(--barn-red);
+  border-radius: 10px;
+}
+
+table {
+  overflow: hidden;
+}
+
+h1, h2 {
+  letter-spacing: 3px;
 }
 
 input {
