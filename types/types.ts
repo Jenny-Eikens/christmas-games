@@ -8,6 +8,7 @@ points: number
 export type Player = {
 id: string,
 name: string,
+icon: string,
 games: Record<GameKey, GameScores>
 };
 

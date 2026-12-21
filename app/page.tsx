@@ -1,15 +1,15 @@
 "use client";
-import { useState, useMemo, useEffect, use } from "react";
-import { GameKey, GameScores, Player, GameInfo, Game } from "../types/types";
+import { useState } from "react";
+import { GameKey, Player, GameInfo } from "../types/types";
 import { spring, Transition } from "motion/react"
 import * as motion from "motion/react-client"
-import debounce from "../util/utils";
 
 export default function Home() {
   const [players, setPlayers] = useState<Player[]>([
     {
       id: "p1",
       name: "Wolfi",
+      icon: "/images/santa-claus.png",
       games: {
         game1: {
           score: null,
@@ -44,6 +44,7 @@ export default function Home() {
     {
       id: "p2",
       name: "Mondziege",
+      icon: "images/christmas.png",
       games: {
         game1: {
           score: null,
@@ -78,6 +79,7 @@ export default function Home() {
     {
       id: "p3",
       name: "Jenny",
+      icon: "/images/snowman.png",
       games: {
         game1: {
           score: null,
@@ -112,6 +114,7 @@ export default function Home() {
     {
       id: "p4",
       name: "Vivi",
+      icon: "images/gingerbread.png",
       games: {
         game1: {
           score: null,
@@ -146,6 +149,7 @@ export default function Home() {
     {
       id: "p5",
       name: "Line",
+      icon: "images/elf.png",
       games: {
         game1: {
           score: null,
@@ -181,29 +185,23 @@ export default function Home() {
   ]);
 
   const games: GameInfo[] = [
-    { key: "game1", title: "Game 1", factor: "time" },
-    { key: "game2", title: "Game 2", factor: "amount" },
+    { key: "game1", title: "Keks von Gesicht essen", factor: "order" },
+    { key: "game2", title: "Game 2", factor: "time" },
     { key: "game3", title: "Game 3", factor: "amount" },
     { key: "game4", title: "Game 4", factor: "amount" },
     { key: "game5", title: "Game 5", factor: "amount" },
     { key: "game6", title: "Game 6", factor: "amount" },
-    { key: "game7", title: "Game 7", factor: "amount" },
+    { key: "game7", title: "Auf der Stelle tanzen", factor: "amount" },
   ];
 
   function getTime(time: string): any {
     if (!time) return;
-    // console.log("getTime called");
     const convertedTime = time.split(":").map((segment) => parseInt(segment, 10));
     if (convertedTime.length === 1) return Number(convertedTime);
     convertedTime[0] *= 60;
     const finalTime = convertedTime.reduce((total, cur) => total += cur, 0);
-    // console.log("finalTime: ", finalTime, " type: ", typeof(finalTime));
     return finalTime;
   }
-
-  function isRowComplete(players: Player[], gameKey: GameKey): boolean {
-    return (players.every((player) => player.games[gameKey].score))
-  };
 
   function findFastestTime(players: Player[], game: GameKey) {
     const sortedPlayers = [...players].sort((a: Player, b: Player) => (
@@ -219,8 +217,19 @@ export default function Home() {
     return sortedPlayers;
   }
 
+  function findOrder(players: Player[], game: GameKey) {
+    const sortedPlayers = [...players].sort((a: Player, b: Player) => (
+      b.games[game].score - a.games[game].score
+    ))
+    return sortedPlayers;
+  }
+
   function distributePoints(players: Player[], gameKey: GameKey) {
-    const sortedPlayers = (games.find((game) => game.key === gameKey)?.factor === "time") ? findFastestTime(players, gameKey) : findHighestScore(players, gameKey);
+    const factor = games.find(game => game.key === gameKey)?.factor;
+    const sortedPlayers = factor === "time" 
+    ? findFastestTime(players, gameKey) : factor === "order"
+    ? findOrder(players, gameKey)
+    : findHighestScore(players, gameKey);
 
     return players.map((player) => {
       const rank = sortedPlayers.findIndex((sortedPlayer) => sortedPlayer.id === player.id);
@@ -238,7 +247,9 @@ export default function Home() {
   };
 
   function updatePlayerScore(playerId: string, gameKey: GameKey, newScore: number) {
+    // wait 3 seconds
     setTimeout(() => {
+      // find player, update score
       setPlayers(prevPlayers => {
         const updatedPlayers = prevPlayers.map(player => (
           player.id === playerId ? {
@@ -253,10 +264,12 @@ export default function Home() {
           } : player
         ))
 
-        if (!isRowComplete(updatedPlayers, gameKey)) {
+        // check if all players have valid scores in game
+        if (!updatedPlayers.every(player => player.games[gameKey].score)) {
           return updatedPlayers;
         }
 
+        // if all players have valid scores -> 
         return distributePoints(updatedPlayers, gameKey);
       }
       )
@@ -273,15 +286,15 @@ export default function Home() {
   };
 
   return (
-    <main className="special-elite-regular space-y-6 min-h-screen py-10 border-2 border-black">
-      <div className="border-2 border-red-600 flex flex-col justify-center space-y-3 items-center mx-auto">
-        <h1 className="text-4xl border border-blue-500">Weihnachts-Olympiade</h1>
-        <table className="max-w-[70vw] border-collapse text-(--barn-red) bg-(--ivory)">
+    <main className="special-elite-regular flex flex-col space-y-6 min-h-screen py-10">
+      <div className="text-center space-y-3 mx-auto">
+        <h1 className="text-4xl">Weihnachts-Olympiade</h1>
+        <table className="max-w-[70vw]">
           <thead>
             <tr>
               <th>Spieler*innen / Spiel</th>
               {players.map((player) => (
-                <th key={player.id}>{player.name}</th>
+                <th key={player.id}> <span className="flex items-center justify-evenly">{player.name} <img src={player?.icon} className="h-7"/></span></th>
               ))}
             </tr>
           </thead>
@@ -302,16 +315,16 @@ export default function Home() {
         </table>
       </div>
 
-      <div className="border-2 border-green-500 flex flex-col items-center space-y-6">
-        <h2 className="text-3xl border border-purple-600">Leaderboard</h2>
+      <div className="inline-block leaderboard mx-auto space-y-6 p-6 bg-(--ivory)">
+        <h2 className="text-3xl underline">Leaderboard</h2>
         <ul className="tracking-wider text-lg">
-          {[...players].sort((a: Player, b: Player) => sumPoints(b) - sumPoints(a)).map(player => (
+          {[...players].sort((a: Player, b: Player) => sumPoints(b) - sumPoints(a)).map((player, index) => (
             <motion.li
               key={player.id}
               layout
-              transition={{ type: "spring", stiffness: 350, damping: 25 }}
+              transition={{ type: "spring", stiffness: 300, damping: 55 }}
             >
-              {player.name}: {sumPoints(player)} Punkte</motion.li>
+              {index + 1}. {player.name}: {sumPoints(player)} Punkte</motion.li>
           ))}
         </ul>
       </div>

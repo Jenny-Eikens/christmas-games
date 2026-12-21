@@ -4,7 +4,7 @@
 :root {
   --barn-red: #7C1C1C;
   --evergreen: #062B16;
-  --ivory: #F4EDE0;
+  --ivory: #EAECEB;
 }
 
 .special-elite-regular {
@@ -14,24 +14,29 @@
 }
 
 body {
-  /* font-family: Helvetica, sans-serif; */
-  background-color: var(--evergreen);
-  color: var(--ivory);
+  background-image: url("../public/images/vecteezy_winter-landscape-background-in-snowy-spruce-forest_53889658.jpg");
+  background-position: center;
+  color: var(--barn-red);
 }
 
 th, td, input {
   width: 8rem;
-  text-align: center;
   height: 3rem;
+  text-align: center;
 }
 
 table, th, td {
-  border: 1px solid var(--barn-red);
+  border: 2px solid var(--barn-red);
   border-radius: 10px;
+  border-collapse: collapse;
+  padding: 0.1rem;
 }
 
-table {
+table, .leaderboard {
   overflow: hidden;
+  background-color: var(--ivory);
+  border: 2px solid --barn-red;
+  border-radius: 10px;
 }
 
 h1, h2 {
