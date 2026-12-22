@@ -353,6 +353,7 @@ export default function Home() {
                     <input
                       key={player.name}
                       type="text"
+                      // @ts-ignore
                       defaultValue={
                         player.games[game.key].score
                           ? player.games[game.key].score
