@@ -1,8 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { GameKey, Player, GameInfo } from "../types/types";
-import { spring, Transition } from "motion/react"
 import * as motion from "motion/react-client"
+import debounce from "@/util/utils";
 
 export default function Home() {
   const [players, setPlayers] = useState<Player[]>([
@@ -184,52 +184,84 @@ export default function Home() {
 
   ]);
 
+  const [isClient, setIsClient] = useState<boolean>(false);
+
+  // set isClient to true upon component mounting
+  useEffect(() => {
+    setIsClient(true);
+  }, [])
+
+  // check localStorage for player array if component is mounted
+  function getStoredPlayers(): Player[] | null {
+    if (isClient) {
+      const storedPlayers = localStorage.getItem("storedPlayers");
+      return storedPlayers ? JSON.parse(storedPlayers) : null;
+    }
+    return null;
+  }
+
+  // check local storage for saved player array upon component mounting, update if found
+  useEffect(() => {
+    if (isClient) {
+      const storedPlayers = getStoredPlayers();
+      if (storedPlayers) {
+        setPlayers(storedPlayers);
+      }
+    }
+  }, [isClient])
+
+  // when players state changes, write updated state into localStorage
+  useEffect(() => {
+    if (isClient) {
+      const playerList = JSON.stringify(players);
+      localStorage.setItem("storedPlayers", playerList);
+    }
+  }, [players])
+
   const games: GameInfo[] = [
     { key: "game1", title: "Keks von Gesicht essen", factor: "order" },
-    { key: "game2", title: "Game 2", factor: "time" },
-    { key: "game3", title: "Game 3", factor: "amount" },
-    { key: "game4", title: "Game 4", factor: "amount" },
-    { key: "game5", title: "Game 5", factor: "amount" },
-    { key: "game6", title: "Game 6", factor: "amount" },
-    { key: "game7", title: "Auf der Stelle tanzen", factor: "amount" },
+    { key: "game2", title: "Kerzen auspusten", factor: "amount" },
+    { key: "game3", title: "Wattebällchen aufsammeln", factor: "amount" },
+    { key: "game4", title: "Hungry reindeer", factor: "amount" },
+    { key: "game5", title: "Snowball", factor: "time" },
+    { key: "game6", title: "Kerze mit Teller auswedeln", factor: "time" },
+    { key: "game7", title: "Auf der Stelle tanzen", factor: "order" },
   ];
 
-  function getTime(time: string): any {
-    if (!time) return;
+  // convert string input to number in seconds
+  function getTime(time: string): number {
     const convertedTime = time.split(":").map((segment) => parseInt(segment, 10));
     if (convertedTime.length === 1) return Number(convertedTime);
+    // calculate seconds from minutes, add to seconds and return total
     convertedTime[0] *= 60;
     const finalTime = convertedTime.reduce((total, cur) => total += cur, 0);
     return finalTime;
   }
 
-  function findFastestTime(players: Player[], game: GameKey) {
+  // sort players' time or rank descending
+  function sortDescending(players: Player[], game: GameKey) {
     const sortedPlayers = [...players].sort((a: Player, b: Player) => (
+      // @ts-ignore
       b.games[game].score - a.games[game].score
     ));
     return sortedPlayers;
   };
 
-  function findHighestScore(players: Player[], game: GameKey) {
+  // sort players' scores ascending
+  function sortAscending(players: Player[], game: GameKey) {
     const sortedPlayers = [...players].sort((a: Player, b: Player) => (
+      // @ts-ignore
       a.games[game].score - b.games[game].score
     ))
     return sortedPlayers;
   }
 
-  function findOrder(players: Player[], game: GameKey) {
-    const sortedPlayers = [...players].sort((a: Player, b: Player) => (
-      b.games[game].score - a.games[game].score
-    ))
-    return sortedPlayers;
-  }
-
+  // rank players according to game's factor, distribute points by rank
   function distributePoints(players: Player[], gameKey: GameKey) {
     const factor = games.find(game => game.key === gameKey)?.factor;
-    const sortedPlayers = factor === "time" 
-    ? findFastestTime(players, gameKey) : factor === "order"
-    ? findOrder(players, gameKey)
-    : findHighestScore(players, gameKey);
+    const sortedPlayers = factor === "amount"
+      ? sortAscending(players, gameKey)
+      : sortDescending(players, gameKey);
 
     return players.map((player) => {
       const rank = sortedPlayers.findIndex((sortedPlayer) => sortedPlayer.id === player.id);
@@ -246,9 +278,22 @@ export default function Home() {
     })
   };
 
-  function updatePlayerScore(playerId: string, gameKey: GameKey, newScore: number) {
-    // wait 3 seconds
+  // debounce calling updatePlayerScore so reduce calls
+  // const debouncedUpdatePlayerScore = useMemo(() =>
+  //   debounce((playerId: string, gameKey: GameKey, newScore: string | null) => {
+  //     updatePlayerScore(playerId, gameKey, newScore);
+  //   }, 1000),
+  //   []
+  // );
+
+  // set score of player in game to input value
+  function updatePlayerScore(playerId: string, gameKey: GameKey, newScore: string | null) {
+    let gameScore: number | null = null;
     setTimeout(() => {
+      // determine if input is duration -> convert if true
+      if (typeof newScore === "string") {
+        gameScore = games.find((game) => game.key === gameKey)?.factor === "time" ? getTime(newScore) : parseFloat(newScore);
+      }
       // find player, update score
       setPlayers(prevPlayers => {
         const updatedPlayers = prevPlayers.map(player => (
@@ -258,24 +303,25 @@ export default function Home() {
               ...player.games,
               [gameKey]: {
                 ...player.games[gameKey],
-                score: newScore
+                score: gameScore
               }
             }
           } : player
         ))
-
+  
         // check if all players have valid scores in game
         if (!updatedPlayers.every(player => player.games[gameKey].score)) {
           return updatedPlayers;
         }
-
-        // if all players have valid scores -> 
+  
+        // if all players have valid scores -> rank players and distribute points accordingly
         return distributePoints(updatedPlayers, gameKey);
       }
       )
-    }, 3000)
+    }, 1500)
   }
 
+  // accumulate total points of player across games
   function sumPoints(player: Player): number {
     const playerGames = player.games;
     let totalPoints = 0;
@@ -289,12 +335,12 @@ export default function Home() {
     <main className="special-elite-regular flex flex-col space-y-6 min-h-screen py-10">
       <div className="text-center space-y-3 mx-auto">
         <h1 className="text-4xl">Weihnachts-Olympiade</h1>
-        <table className="max-w-[70vw]">
+        <table className="max-w-[75vw]">
           <thead>
             <tr>
               <th>Spieler*innen / Spiel</th>
               {players.map((player) => (
-                <th key={player.id}> <span className="flex items-center justify-evenly">{player.name} <img src={player?.icon} className="h-7"/></span></th>
+                <th key={player.id}> <span className="flex items-center justify-evenly">{player.name} <img src={player?.icon} className="h-7" /></span></th>
               ))}
             </tr>
           </thead>
@@ -304,9 +350,18 @@ export default function Home() {
                 <th>{game.title}</th>
                 {players.map((player) => (
                   <td key={player.id}>
-                    <input key={player.name} type="text" className="outline-none" onChange={(e) => {
-                      updatePlayerScore(player.id, game.key, getTime(e.target.value));
-                    }} />
+                    <input
+                      key={player.name}
+                      type="text"
+                      defaultValue={
+                        player.games[game.key].score
+                          ? player.games[game.key].score
+                          : ""
+                      }
+                      className="outline-none"
+                      onChange={(e) => {
+                        updatePlayerScore(player.id, game.key, e.target.value);
+                      }} />
                   </td>
                 ))}
               </tr>

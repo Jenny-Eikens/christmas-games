@@ -1,7 +1,7 @@
 export type GameKey = string;
 
 export type GameScores = {
-score: any,
+score: number | null,
 points: number
 }
 

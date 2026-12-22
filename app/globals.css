@@ -17,10 +17,11 @@ body {
   background-image: url("../public/images/vecteezy_winter-landscape-background-in-snowy-spruce-forest_53889658.jpg");
   background-position: center;
   color: var(--barn-red);
+  box-sizing: border-box;
 }
 
 th, td, input {
-  width: 8rem;
+  width: 9rem;
   height: 3rem;
   text-align: center;
 }
@@ -28,14 +29,13 @@ th, td, input {
 table, th, td {
   border: 2px solid var(--barn-red);
   border-radius: 10px;
-  border-collapse: collapse;
+  /* border-collapse: collapse; */
   padding: 0.1rem;
 }
 
 table, .leaderboard {
   overflow: hidden;
   background-color: var(--ivory);
-  border: 2px solid --barn-red;
   border-radius: 10px;
 }
 
