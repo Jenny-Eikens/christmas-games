@@ -229,7 +229,6 @@ export default function Home() {
 
   // convert string input to number in seconds
   function getTime(time: string): number {
-    console.log("getTime called");
     const convertedTime = time.split(":").map((segment) => parseInt(segment, 10));
     if (convertedTime.length === 1) return Number(convertedTime);
     // calculate seconds from minutes, add to seconds and return total
