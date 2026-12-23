@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Weihnachts-Olympiade",
-  description: "Table for documenting results of family Christmas games",
+  description: "Table for documenting results of family Christmas games"
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

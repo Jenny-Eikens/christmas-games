@@ -183,8 +183,16 @@ export default function Home() {
     },
 
   ]);
-
   const [isClient, setIsClient] = useState<boolean>(false);
+  const games: GameInfo[] = [
+    { key: "game1", title: "Keks von Gesicht essen", factor: "order" },
+    { key: "game2", title: "Kerzen auspusten", factor: "amount" },
+    { key: "game3", title: "Wattebällchen aufsammeln", factor: "amount" },
+    { key: "game4", title: "Hungry reindeer", factor: "amount" },
+    { key: "game5", title: "Snowball", factor: "time" },
+    { key: "game6", title: "Kerze mit Teller auswedeln", factor: "time" },
+    { key: "game7", title: "Auf der Stelle tanzen", factor: "order" },
+  ];
 
   // set isClient to true upon component mounting
   useEffect(() => {
@@ -218,18 +226,10 @@ export default function Home() {
     }
   }, [players])
 
-  const games: GameInfo[] = [
-    { key: "game1", title: "Keks von Gesicht essen", factor: "order" },
-    { key: "game2", title: "Kerzen auspusten", factor: "amount" },
-    { key: "game3", title: "Wattebällchen aufsammeln", factor: "amount" },
-    { key: "game4", title: "Hungry reindeer", factor: "amount" },
-    { key: "game5", title: "Snowball", factor: "time" },
-    { key: "game6", title: "Kerze mit Teller auswedeln", factor: "time" },
-    { key: "game7", title: "Auf der Stelle tanzen", factor: "order" },
-  ];
 
   // convert string input to number in seconds
   function getTime(time: string): number {
+    console.log("getTime called");
     const convertedTime = time.split(":").map((segment) => parseInt(segment, 10));
     if (convertedTime.length === 1) return Number(convertedTime);
     // calculate seconds from minutes, add to seconds and return total
@@ -279,17 +279,17 @@ export default function Home() {
   };
 
   // debounce calling updatePlayerScore so reduce calls
-  // const debouncedUpdatePlayerScore = useMemo(() =>
-  //   debounce((playerId: string, gameKey: GameKey, newScore: string | null) => {
-  //     updatePlayerScore(playerId, gameKey, newScore);
-  //   }, 1000),
-  //   []
-  // );
+  const debouncedUpdatePlayerScore = useMemo(() =>
+    debounce((playerId: string, gameKey: GameKey, newScore: string | null) => {
+      updatePlayerScore(playerId, gameKey, newScore);
+    }, 500),
+    []
+  );
 
   // set score of player in game to input value
   function updatePlayerScore(playerId: string, gameKey: GameKey, newScore: string | null) {
     let gameScore: number | null = null;
-    setTimeout(() => {
+    // setTimeout(() => {
       // determine if input is duration -> convert if true
       if (typeof newScore === "string") {
         gameScore = games.find((game) => game.key === gameKey)?.factor === "time" ? getTime(newScore) : parseFloat(newScore);
@@ -318,7 +318,7 @@ export default function Home() {
         return distributePoints(updatedPlayers, gameKey);
       }
       )
-    }, 1500)
+    // }, 1500)
   }
 
   // accumulate total points of player across games
@@ -338,7 +338,7 @@ export default function Home() {
         <table className="max-w-[75vw]">
           <thead>
             <tr>
-              <th>Spieler*innen / Spiel</th>
+              <th>Spieler*innen /<br />Spiel</th>
               {players.map((player) => (
                 <th key={player.id}> <span className="flex items-center justify-evenly">{player.name} <img src={player?.icon} className="h-7" /></span></th>
               ))}
@@ -361,7 +361,7 @@ export default function Home() {
                       }
                       className="outline-none"
                       onChange={(e) => {
-                        updatePlayerScore(player.id, game.key, e.target.value);
+                        debouncedUpdatePlayerScore(player.id, game.key, e.target.value);
                       }} />
                   </td>
                 ))}
@@ -373,7 +373,7 @@ export default function Home() {
 
       <div className="inline-block leaderboard mx-auto space-y-6 p-6 bg-(--ivory)">
         <h2 className="text-3xl underline">Leaderboard</h2>
-        <ul className="tracking-wider text-lg">
+        <ul className="tracking-wider text-lg space-y-2">
           {[...players].sort((a: Player, b: Player) => sumPoints(b) - sumPoints(a)).map((player, index) => (
             <motion.li
               key={player.id}

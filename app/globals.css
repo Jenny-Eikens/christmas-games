@@ -5,6 +5,7 @@
   --barn-red: #7C1C1C;
   --evergreen: #062B16;
   --ivory: #EAECEB;
+  overscroll-behavior: none;
 }
 
 .special-elite-regular {
