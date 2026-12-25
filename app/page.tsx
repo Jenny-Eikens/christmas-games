@@ -186,9 +186,9 @@ export default function Home() {
   const [isClient, setIsClient] = useState<boolean>(false);
   const games: GameInfo[] = [
     { key: "game1", title: "Keks von Gesicht essen", factor: "order" },
-    { key: "game2", title: "Kerzen auspusten", factor: "amount" },
+    { key: "game2", title: "Merry Christmas", factor: "amount" },
     { key: "game3", title: "Wattebällchen aufsammeln", factor: "amount" },
-    { key: "game4", title: "Hungry reindeer", factor: "amount" },
+    { key: "game4", title: "Teller-Kunst", factor: "order" },
     { key: "game5", title: "Snowball", factor: "time" },
     { key: "game6", title: "Kerze mit Teller auswedeln", factor: "time" },
     { key: "game7", title: "Auf der Stelle tanzen", factor: "order" },
